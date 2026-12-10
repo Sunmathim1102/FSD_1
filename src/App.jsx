@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowDownRight,
@@ -21,8 +21,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { experience, personalInfo, projects, skillGroups } from './data/portfolio.js';
+import { supabase } from './lib/supabase.js';
 
 const navigation = [
+  ['Home', 'home'],
   ['About', 'about'],
   ['Skills', 'skills'],
   ['Projects', 'projects'],
@@ -65,13 +67,17 @@ function Navbar() {
           {navigation.map(([label, target]) => (
             <a key={target} href={`#${target}`} onClick={() => setMenuOpen(false)}>{label}</a>
           ))}
-          <a className="nav-mobile-resume" href={personalInfo.resume || undefined} download={personalInfo.resume ? true : undefined} aria-disabled={!personalInfo.resume} title={!personalInfo.resume ? 'Add a resume file path in src/data/portfolio.js' : undefined}>
-            Resume <ArrowDownRight size={14} />
-          </a>
+          {personalInfo.resume ? (
+            <a className="nav-mobile-resume" href={personalInfo.resume} download>Resume <ArrowDownRight size={14} /></a>
+          ) : (
+            <span className="nav-mobile-resume nav-mobile-resume--disabled" title="Add a resume file path in src/data/portfolio.js">Resume <ArrowDownRight size={14} /></span>
+          )}
         </div>
-        <a className={`resume-link${personalInfo.resume ? '' : ' resume-link--disabled'}`} href={personalInfo.resume || undefined} download={personalInfo.resume ? true : undefined} aria-disabled={!personalInfo.resume} title={!personalInfo.resume ? 'Add a resume file path in src/data/portfolio.js' : undefined}>
-          Resume <ArrowDown size={14} />
-        </a>
+        {personalInfo.resume ? (
+          <a className="resume-link" href={personalInfo.resume} download>Resume <ArrowDown size={14} /></a>
+        ) : (
+          <button className="resume-link resume-link--disabled" type="button" disabled title="Add a resume file path in src/data/portfolio.js">Resume <ArrowDown size={14} /></button>
+        )}
         <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
@@ -135,6 +141,52 @@ function SectionHeading({ eyebrow, title, detail }) {
 
 function App() {
   const emailHref = personalInfo.email ? `mailto:${personalInfo.email}` : undefined;
+  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formStatus, setFormStatus] = useState(null);
+  const submissionInProgress = useRef(false);
+
+  function handleContactChange(event) {
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+    setFormStatus(null);
+  }
+
+  async function handleContactSubmit(event) {
+    event.preventDefault();
+    if (submissionInProgress.current) return;
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const message = formData.message.trim();
+
+    if (!name || !email || !message) {
+      setFormStatus({ type: 'error', message: 'Please complete all fields before sending your message.' });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormStatus({ type: 'error', message: 'Please enter a valid email address.' });
+      return;
+    }
+
+    submissionInProgress.current = true;
+    setIsSubmitting(true);
+    setFormStatus(null);
+
+    try {
+      const { error } = await supabase.from('contact_messages').insert({ name, email, message });
+      if (error) throw error;
+
+      setFormData({ name: '', email: '', message: '' });
+      setFormStatus({ type: 'success', message: 'Message sent successfully. Thanks for reaching out!' });
+    } catch {
+      setFormStatus({ type: 'error', message: 'We couldn’t send your message right now. Please try again in a moment.' });
+    } finally {
+      submissionInProgress.current = false;
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <>
@@ -225,14 +277,16 @@ function App() {
         <section className="contact section-pad" id="contact">
           <div className="container">
             <div className="contact-panel">
-              <div className="contact-copy"><span className="eyebrow">05 — YOUR NEXT MOVE</span><h2>Have something<br />good in <span>mind?</span></h2><p>I’m always open to a thoughtful conversation, new ideas, and opportunities to build something meaningful.</p><div className="contact-actions"><a className={`button button--primary${emailHref ? '' : ' button--disabled'}`} href={emailHref}>Say hello <ArrowUpRight size={16} /></a><SocialLink href={personalInfo.linkedin} label="LinkedIn"><Linkedin size={17} /></SocialLink><SocialLink href={personalInfo.github} label="GitHub"><Github size={17} /></SocialLink></div><p className="contact-hint">{personalInfo.email || 'Add your email and profile URLs in src/data/portfolio.js to activate contact links.'}</p></div>
-              <form className="contact-form" onSubmit={(event) => event.preventDefault()}>
-                <div className="form-top"><span>DROP A NOTE</span><span className="form-status"><span /> FORM PREVIEW</span></div>
-                <label>Your name<input type="text" placeholder="How should I address you?" disabled /></label>
-                <label>Email address<input type="email" placeholder="you@company.com" disabled /></label>
-                <label>Your message<textarea placeholder="Tell me a little about it..." rows="3" disabled /></label>
-                <button className="button button--form" type="button" disabled>Form service not configured <ArrowRight size={15} /></button>
-                <span className="form-note">Preview only · Connect a form service to receive messages</span>
+              <div className="contact-copy"><span className="eyebrow">05 — YOUR NEXT MOVE</span><h2>Have something<br />good in <span>mind?</span></h2><p>I’m always open to a thoughtful conversation, new ideas, and opportunities to build something meaningful.</p><div className="contact-actions">{emailHref ? <a className="button button--primary" href={emailHref}>Say hello <ArrowUpRight size={16} /></a> : <button className="button button--primary button--disabled" type="button" disabled title="Add your email in src/data/portfolio.js">Say hello <ArrowUpRight size={16} /></button>}<SocialLink href={personalInfo.linkedin} label="LinkedIn"><Linkedin size={17} /></SocialLink><SocialLink href={personalInfo.github} label="GitHub"><Github size={17} /></SocialLink></div><p className="contact-hint">{personalInfo.email || 'Add your email and profile URLs in src/data/portfolio.js to activate contact links.'}</p></div>
+              <form className="contact-form" onSubmit={handleContactSubmit} noValidate aria-busy={isSubmitting}>
+                <div className="form-top"><span>DROP A NOTE</span></div>
+                <label>Your name<input name="name" type="text" placeholder="How should I address you?" autoComplete="name" value={formData.name} onChange={handleContactChange} required /></label>
+                <label>Email address<input name="email" type="email" placeholder="you@company.com" autoComplete="email" value={formData.email} onChange={handleContactChange} required /></label>
+                <label>Your message<textarea name="message" placeholder="Tell me a little about it..." rows="3" value={formData.message} onChange={handleContactChange} required /></label>
+                <button className="button button--form" type="submit" disabled={isSubmitting} style={{ cursor: isSubmitting ? 'wait' : 'pointer' }}>
+                  {isSubmitting ? 'Sending...' : 'Send message'} <ArrowRight size={15} />
+                </button>
+                {formStatus && <p className="form-note" role={formStatus.type === 'error' ? 'alert' : 'status'} aria-live="polite" style={{ color: formStatus.type === 'success' ? '#9ad9b7' : '#f0a2a2' }}>{formStatus.message}</p>}
               </form>
               <span className="contact-decoration" aria-hidden="true">✳</span>
             </div>

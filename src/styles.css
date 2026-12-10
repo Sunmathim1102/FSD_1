@@ -51,9 +51,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .nav-links > a { color: #a9a9b2; font-size: 12px; transition: color .2s ease; }
 .nav-links > a:hover, .footer-socials a:hover { color: #fff; }
 .nav-links .nav-mobile-resume { display: none; }
-.resume-link { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; border: 1px solid rgba(255,255,255,.13); border-radius: 6px; font-size: 11px; transition: border-color .2s ease, background .2s ease; }
+.resume-link { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; border: 1px solid rgba(255,255,255,.13); border-radius: 6px; color: var(--ink); background: transparent; font-size: 11px; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
 .resume-link:not(.resume-link--disabled):hover { border-color: rgba(155,156,255,.6); background: rgba(155,156,255,.08); }
-.resume-link--disabled { color: #9999a4; }
+.resume-link--disabled { color: #9999a4; cursor: not-allowed; }
 .menu-toggle { display: none; border: 0; color: var(--ink); background: transparent; cursor: pointer; }
 
 .hero { position: relative; display: grid; min-height: 690px; grid-template-columns: 1.12fr .88fr; align-items: center; padding-top: 12px; padding-bottom: 72px; }
@@ -265,7 +265,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .nav-links--open { display: flex; flex-direction: column; }
   .nav-links > a { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.055); font-size: 13px; }
   .nav-links .nav-mobile-resume { display: flex; align-items: center; justify-content: space-between; color: #c3c2cc; }
-  .nav-links .nav-mobile-resume[aria-disabled="true"] { color: #777883; }
+  .nav-links .nav-mobile-resume--disabled { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.055); color: #777883; font-size: 13px; }
   .hero { min-height: unset; grid-template-columns: 1fr; padding-top: 72px; padding-bottom: 73px; }
   .hero-copy { padding-top: 0; }
   .availability { margin-bottom: 26px; }
